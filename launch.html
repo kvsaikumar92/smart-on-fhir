@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Launching SMART App...</title>
+    <script src="https://cdn.jsdelivr.net/npm/fhirclient/build/fhir-client.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .launch-container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        p {
+            color: #666;
+        }
+        .error {
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="launch-container">
+        <h2>🚀 Launching SMART App</h2>
+        <div class="spinner"></div>
+        <p>Connecting to Veradigm EHR...</p>
+        <div id="error-message"></div>
+    </div>
+
+    <script>
+        // This page initiates the SMART authorization flow
+        // Configuration for Veradigm
+        const config = {
+            // The client_id you received from Veradigm when registering your app
+            clientId: 'YOUR_CLIENT_ID_HERE',
+            
+            // Scopes define what data your app can access
+            scope: 'launch openid fhirUser patient/*.read',
+            
+            // Where to redirect after successful authentication
+            // This should point to your main app page (index.html)
+            redirectUri: window.location.origin + '/index.html',
+            
+            // Get the iss (FHIR server URL) from the launch parameters
+            // Veradigm passes this when launching your app
+            iss: new URLSearchParams(window.location.search).get('iss'),
+            
+            // Get the launch token from the parameters
+            // This identifies the specific launch context
+            launch: new URLSearchParams(window.location.search).get('launch')
+        };
+
+        // Log the configuration for debugging
+        console.log('Launch configuration:', config);
+
+        // Check if we have the required parameters
+        if (!config.iss || !config.launch) {
+            document.getElementById('error-message').innerHTML = 
+                '<div class="error">' +
+                '<strong>Launch Error:</strong><br>' +
+                'Missing required parameters (iss or launch).<br>' +
+                'This app must be launched from within the EHR.' +
+                '</div>';
+            console.error('Missing launch parameters:', {
+                iss: config.iss,
+                launch: config.launch
+            });
+        } else {
+            // Initiate the SMART authorization flow
+            FHIR.oauth2.authorize(config).catch(function(error) {
+                document.getElementById('error-message').innerHTML = 
+                    '<div class="error">' +
+                    '<strong>Authorization Error:</strong><br>' +
+                    error.message +
+                    '</div>';
+                console.error('Authorization error:', error);
+            });
+        }
+    </script>
+</body>
+</html>
